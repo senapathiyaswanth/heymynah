@@ -1,0 +1,22 @@
+{
+  "title": "API Reference",
+  "defaultOpen": true,
+  "pages": [
+    "engine",
+    "voices",
+    "generation",
+    "history",
+    "transcription",
+    "captures",
+    "stories",
+    "effects",
+    "channels",
+    "models",
+    "llm",
+    "gpu",
+    "settings",
+    "mcp",
+    "openai-compatible",
+    "cloud"
+  ]
+}
