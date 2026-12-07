@@ -1,0 +1,9 @@
+{
+  // Unit tests run in Node (via Vitest), so they get Node's types; app code doesn't.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src"],
+  "exclude": []
+}
