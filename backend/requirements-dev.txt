@@ -6,3 +6,5 @@ pytest-asyncio>=1.0
 pytest-cov>=6.0
 # test_openai_compat* exercise the OpenAI-compatible endpoints with the official client
 openai>=1.0
+# build_binary.py imports PyInstaller; its tests (test_audioop_python313, test_rocm_build) need it too
+pyinstaller>=6.22

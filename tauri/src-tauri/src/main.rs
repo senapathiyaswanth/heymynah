@@ -328,7 +328,9 @@ async fn start_server(
                             );
                             return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                         }
-                        println!("Health check failed — port is occupied by a non-HeyMynah process");
+                        println!(
+                            "Health check failed — port is occupied by a non-HeyMynah process"
+                        );
                         return Err(format!(
                             "Port {} is already in use by another application ({}). \
                              Close it or change the HeyMynah server port.",
