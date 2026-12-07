@@ -1,0 +1,58 @@
+version: 2
+
+updates:
+  # JavaScript workspaces: app, web, tauri (one root lockfile)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      js-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Vite 8 swaps in Rolldown; adopt it deliberately, not through a bot PR.
+      - dependency-name: vite
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      docs:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # Each cap is explained next to it in requirements.txt.
+      - dependency-name: transformers
+        versions: [">4.57.6"]
+      - dependency-name: numpy
+        versions: [">=2"]
+      - dependency-name: numba
+        versions: [">=0.61"]
+      - dependency-name: pedalboard
+        versions: [">=0.9.21"]
+
+  - package-ecosystem: cargo
+    directory: /tauri/src-tauri
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      rust-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
