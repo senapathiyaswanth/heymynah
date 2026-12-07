@@ -1,0 +1,8 @@
+# Tools for working on the engine: lint, format and tests.
+# Install after requirements.txt:  pip install -r backend/requirements-dev.txt
+ruff==0.16.10
+pytest>=9.0
+pytest-asyncio>=1.0
+pytest-cov>=6.0
+# test_openai_compat* exercise the OpenAI-compatible endpoints with the official client
+openai>=1.0
