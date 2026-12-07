@@ -186,7 +186,7 @@ curl -X POST http://127.0.0.1:17493/v1/audio/speech \
   -d '{"model": "kokoro", "voice": "Ava", "input": "Hello from HeyMynah", "response_format": "wav"}' \
   -o hello.wav
 
-curl -X POST http://127.0.0.1:17493/transcribe -F "audio=@meeting.wav" -F "model=whisper-turbo"
+curl -X POST http://127.0.0.1:17493/transcribe -F "file=@meeting.wav" -F "model=turbo"
 ```
 
 Add `-H "Authorization: Bearer <token>"` if the engine has an access token.
