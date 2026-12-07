@@ -7,8 +7,8 @@ carries the one class that gap costs us (the Higgs Audio V2 codec) and
 ``backend/utils/transformers5_compat.py`` grafts it on.
 
 None of this downloads a model or touches a GPU. The full round trip — load,
-clone, generate, unload — is covered by the manual E2E suite described in
-``backend/tests/E2E_MODEL_TEST_DESIGN.md``.
+clone, generate, unload — is covered by the manual E2E suite in
+``backend/tests/test_all_models_e2e.py``.
 
 NOTE: ``patch_extra_special_tokens`` mutates ``transformers.PreTrainedTokenizerBase``
 globally; run serially, not under ``pytest-xdist`` with per-worker isolation.

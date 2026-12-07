@@ -64,7 +64,7 @@ export function AboutPage() {
           </FadeIn>
 
           <FadeIn delay={240}>
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-sm text-muted-foreground">
               <span>{t('settings.about.createdBy')}</span>
               <a
                 href="https://github.com/senapathiyaswanth"
@@ -73,6 +73,15 @@ export function AboutPage() {
                 className="text-accent hover:underline"
               >
                 Senapathi Yaswanth
+              </a>
+              <span aria-hidden="true">&amp;</span>
+              <a
+                href="https://github.com/iragavarapunagaatchutaneelima"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline"
+              >
+                Iragavarapu Naga Atchuta Neelima
               </a>
             </div>
           </FadeIn>

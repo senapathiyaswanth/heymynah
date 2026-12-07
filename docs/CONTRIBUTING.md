@@ -332,7 +332,7 @@ When adding new API endpoints:
 | Every TTS model end to end | script | `backend/tests/test_all_models_e2e.py` | `just test-models` |
 
 Engine tests run in seconds without downloading models; the few that are slow or change
-your environment are opt-in, see [backend/tests/README.md](backend/tests/README.md). New
+your environment are opt-in, see [backend/tests/README.md](../backend/tests/README.md). New
 code should come with tests, and a bug fix with a test that fails without it.
 
 ## Pull Request Process
@@ -387,7 +387,7 @@ Releases are managed by maintainers:
 
 ## Troubleshooting
 
-See [docs/content/docs/overview/troubleshooting.mdx](docs/content/docs/overview/troubleshooting.mdx) for common issues and solutions.
+See [docs/content/docs/overview/troubleshooting.mdx](../docs/content/docs/overview/troubleshooting.mdx) for common issues and solutions.
 
 **Quick fixes:**
 
@@ -401,14 +401,14 @@ See [docs/content/docs/overview/troubleshooting.mdx](docs/content/docs/overview/
 - Report security problems privately, as described in [SECURITY.md](SECURITY.md)
 - Check existing issues and discussions
 - Review the codebase to understand patterns
-- See [docs/content/docs/overview/troubleshooting.mdx](docs/content/docs/overview/troubleshooting.mdx) for common issues
+- See [docs/content/docs/overview/troubleshooting.mdx](../docs/content/docs/overview/troubleshooting.mdx) for common issues
 
 ## Additional Resources
 
-- [README.md](README.md) - Project overview
-- [backend/README.md](backend/README.md) - API documentation
+- [README.md](../README.md) - Project overview
+- [backend/README.md](../backend/README.md) - API documentation
 - [SECURITY.md](SECURITY.md) - Security policy
-- [CHANGELOG.md](CHANGELOG.md) - Version history
+- [CHANGELOG.md](../CHANGELOG.md) - Version history
 
 ## License
 

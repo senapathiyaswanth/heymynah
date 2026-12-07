@@ -30,7 +30,7 @@ same thing when you use `just`; `bun run dev` builds the desktop app instead.)
 ## 2. Web on Vercel
 
 The interface is static files, so Vercel hosts it directly. Everything Vercel
-needs is in [`vercel.json`](vercel.json) (build command, output directory, SPA
+needs is in [`vercel.json`](../vercel.json) (build command, output directory, SPA
 routing, caching and a strict Content-Security-Policy).
 
 **Deploy:**
@@ -53,7 +53,7 @@ the engine on their own computer and allows the site's origin:
 
 `--allow-origin` adds the site to the engine's CORS allowlist. The build already
 sets `VITE_SERVER_URL=http://127.0.0.1:17493` (see
-[`web/.env.vercel`](web/.env.vercel)), so the page looks for the user's local
+[`web/.env.vercel`](../web/.env.vercel)), so the page looks for the user's local
 engine. To point the hosted page at **one shared remote engine** instead, set
 `VITE_SERVER_URL` to its HTTPS address in the Vercel project's Environment
 Variables and redeploy. Browsers block plain `http://` from an `https://` page,
@@ -83,7 +83,7 @@ docker compose -f docker-compose.yml -f docker-compose.rocm.yml up --build
 
 **Prebuilt image.** Every GitHub release publishes a CPU image to the GitHub
 Container Registry (see
-[`.github/workflows/docker.yml`](.github/workflows/docker.yml)):
+[`.github/workflows/docker.yml`](../.github/workflows/docker.yml)):
 
 ```bash
 docker run -p 17493:17493 ghcr.io/senapathiyaswanth/heymynah:latest
@@ -102,14 +102,14 @@ docker run -p 17493:17493 -e HEYMYNAH_ACCESS_TOKEN="a-long-random-string" \
 
 ## GitHub setup
 
-- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every
+- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every
   push and pull request: lint, type-check, tests and builds. No secrets needed.
-- **Releases** ([`.github/workflows/release.yml`](.github/workflows/release.yml))
+- **Releases** ([`.github/workflows/release.yml`](../.github/workflows/release.yml))
   build the desktop installers when you push a `v*` tag. They build unsigned if
   no signing secrets are set. For auto-updating desktop builds, add
   `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; for
   notarised macOS builds, add the `APPLE_*` secrets the workflow lists.
-- **Docker image** ([`.github/workflows/docker.yml`](.github/workflows/docker.yml))
+- **Docker image** ([`.github/workflows/docker.yml`](../.github/workflows/docker.yml))
   publishes to GHCR on each release using the built-in `GITHUB_TOKEN` — no extra
   secret needed.
 

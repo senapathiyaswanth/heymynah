@@ -118,11 +118,11 @@ curl http://localhost:17493/generate/{id}/status
   backends/               # Downloaded CUDA binary (if applicable)
 ```
 
-Default location is the OS-specific app data directory. Override with `--data-dir` or the `HEYMYNAH_DATA_DIR` environment variable.
+Default location is the OS-specific app data directory. Override it with `--data-dir`.
 
 ## Code quality
 
-Linting and formatting are enforced by [ruff](https://docs.astral.sh/ruff/), configured in `pyproject.toml`. See `STYLE_GUIDE.md` for conventions.
+Linting and formatting are enforced by [ruff](https://docs.astral.sh/ruff/), configured in `pyproject.toml`. Run `ruff check backend` and `ruff format backend` before committing.
 
 ```bash
 just check-python       # lint + format check

@@ -7,7 +7,7 @@ per-model pass/fail, and writes a JSON + Markdown report.
 Usage:
     python backend/tests/test_all_models_e2e.py [flags]
 
-See E2E_MODEL_TEST_DESIGN.md for the full design.
+Run with --help for every flag; backend/tests/README.md lists the optional suites.
 """
 
 from __future__ import annotations
