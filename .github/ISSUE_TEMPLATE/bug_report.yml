@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in HeyMynah doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Security problems go to a
+        [private advisory](https://github.com/senapathiyaswanth/heymynah/security/advisories/new), not here.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Voices and pick a profile
+        2. Generate with Kokoro
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did it happen?
+      options:
+        - Desktop app
+        - Web app (browser / PWA)
+        - Engine API or MCP server
+        - Docker
+        - Docs
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: HeyMynah version
+      description: Settings → About shows it.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and GPU
+      placeholder: "Windows 11, RTX 4070 (CUDA)"
+    validations:
+      required: true
+
+  - type: input
+    id: engine
+    attributes:
+      label: Voice engine and model
+      description: If the bug involves generation or transcription.
+      placeholder: "Qwen 1.7B / Kokoro / Whisper turbo"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Settings → Logs, or the engine's terminal output. Remove anything private.
+      render: text
