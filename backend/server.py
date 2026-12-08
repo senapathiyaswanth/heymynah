@@ -342,6 +342,9 @@ if __name__ == "__main__":
         database.init_db()
         logger.info("Database initialized successfully")
 
+        from backend.utils.access import require_token_for_network
+
+        require_token_for_network(args.host)
         logger.info(f"Starting uvicorn server on {args.host}:{args.port}...")
         uvicorn.run(
             app,

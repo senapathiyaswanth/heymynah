@@ -86,17 +86,28 @@ Container Registry (see
 [`.github/workflows/docker.yml`](../.github/workflows/docker.yml)):
 
 ```bash
-docker run -p 17493:17493 ghcr.io/senapathiyaswanth/heymynah:latest
+# This computer only (the port is published on 127.0.0.1):
+docker run -p 127.0.0.1:17493:17493 -e HEYMYNAH_ALLOW_NO_TOKEN=1 \
+  ghcr.io/senapathiyaswanth/heymynah:latest
 ```
+
+Without `HEYMYNAH_ALLOW_NO_TOKEN=1` or an access token the engine refuses to start, because inside
+the container it listens on all interfaces. Publishing on `127.0.0.1` keeps other machines out only with Docker Engine 28.0.0 or newer;
+older versions could, in some network setups, let other devices on the same local network reach
+a port published on localhost. On older Docker, set an access token instead of
+`HEYMYNAH_ALLOW_NO_TOKEN=1`.
 
 **On a cloud host.** Run that image (or `docker compose up`) on any machine with
 Docker. For usable speed give it a GPU; CPU works but is slow. Put it behind a
 TLS reverse proxy and set an access token when it is reachable from the internet:
 
 ```bash
-docker run -p 17493:17493 -e HEYMYNAH_ACCESS_TOKEN="a-long-random-string" \
+docker run -p 17493:17493 -e HEYMYNAH_ACCESS_TOKEN="$(openssl rand -hex 32)" \
   ghcr.io/senapathiyaswanth/heymynah:latest
 ```
+
+Your recordings, voices and generated audio are then stored on that server, not on your own
+computer: HeyMynah keeps data on whichever machine runs the engine.
 
 ---
 
@@ -119,14 +130,17 @@ Engine (set where the engine runs):
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `HEYMYNAH_HOST` | `127.0.0.1` | bind address (`0.0.0.0` to expose) |
+| `HEYMYNAH_HOST` | `127.0.0.1` | bind address (`0.0.0.0` to expose; then an access token is required) |
 | `HEYMYNAH_PORT` | `17493` | engine port |
 | `HEYMYNAH_ACCESS_TOKEN` | — | require this token on every request |
 | `HEYMYNAH_CORS_ORIGINS` | — | extra allowed browser origins (comma-separated) |
-| `HEYMYNAH_API_DOCS` | `1` | `0` hides `/docs` and `/redoc` |
+| `HEYMYNAH_API_DOCS` | `1` | `0` hides `/docs`, `/redoc` and `/openapi.json` |
+| `HEYMYNAH_ALLOW_NO_TOKEN` | off | `1` lets a token-less engine listen on `0.0.0.0` when the port is published on 127.0.0.1 only (Docker Compose) |
+| `HEYMYNAH_ALLOWED_HOSTS` | — | extra `Host` names a token-less engine answers to (e.g. a local reverse proxy) |
+| `HEYMYNAH_MCP_AUDIO_DIRS` | — | extra folders the MCP `audio_path` may read audio from |
 | `HEYMYNAH_MODELS_DIR` | HF cache | where downloaded models are stored |
-| `HEYMYNAH_COMMERCIAL` | off | `1` hides the engines not licensed for commercial use (OmniVoice, HumeAI TADA) |
-| `HEYMYNAH_RATE_LIMIT` | off | max requests per minute per client; rejects bursts with HTTP 429 |
+| `HEYMYNAH_COMMERCIAL` | off | `1` hides OmniVoice (non-commercial weights) and, as a conservative default, HumeAI TADA (Llama 3.2 Community License) |
+| `HEYMYNAH_RATE_LIMIT` | off | max requests per minute per client IP address; rejects bursts with HTTP 429 |
 | `HEYMYNAH_ACCESS_LOG` | off | `1` logs every request (method, path, client, status) as an audit trail |
 
 Web build (set in Vercel, or `web/.env*`):

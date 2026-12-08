@@ -48,7 +48,7 @@ fi
 if [ -n "${HEYMYNAH_ACCESS_TOKEN:-}" ]; then
   echo "Access token required on every request."
 elif [ "$HOST" != "127.0.0.1" ] && [ "$HOST" != "localhost" ]; then
-  echo "Warning: listening on $HOST without --access-token. Anyone who can reach this port can use the engine." >&2
+  echo "Note: listening on $HOST needs --access-token; without one the engine refuses to start." >&2
 fi
 
 ARGS=(-m backend.main --host "$HOST" --port "$PORT")

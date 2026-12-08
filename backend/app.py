@@ -114,7 +114,12 @@ from .services import llm, transcribe, tts
 from .services.task_queue import create_background_task, init_queue
 
 # Re-exported for backwards compatibility with callers importing it from here.
-from .utils.access import AccessTokenMiddleware
+from .utils.access import (
+    AccessTokenMiddleware,
+    HostGuardMiddleware,
+    get_cors_origins,
+    install_token_log_redaction,
+)
 from .utils.hardening import AccessLogMiddleware, RateLimitMiddleware
 from .utils.http import safe_content_disposition as safe_content_disposition
 from .utils.platform_detect import get_backend_type
@@ -160,8 +165,10 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         docs_url="/docs" if docs_on else None,
         redoc_url="/redoc" if docs_on else None,
+        openapi_url="/openapi.json" if docs_on else None,
         openapi_tags=OPENAPI_TAGS,
     )
+    install_token_log_redaction()
 
     # Added before CORS so CORS wraps it: 401s still carry CORS headers and
     # preflights are answered without a token.
@@ -169,6 +176,9 @@ def create_app() -> FastAPI:
     # Opt-in rate limiting (HEYMYNAH_RATE_LIMIT); inside CORS so a 429 keeps its
     # CORS headers, and outside auth so a flood is capped before it hits auth.
     application.add_middleware(RateLimitMiddleware)
+    # Host (DNS rebinding) and Origin (cross-site request) checks; inside CORS so
+    # preflights are still answered by CORS itself.
+    application.add_middleware(HostGuardMiddleware)
     _configure_cors(application)
     application.add_middleware(ClientIdMiddleware)
     # Opt-in access log (HEYMYNAH_ACCESS_LOG); outermost so it records every
@@ -184,21 +194,9 @@ def create_app() -> FastAPI:
 
 def _configure_cors(application: FastAPI) -> None:
     """Set up CORS middleware with local-first defaults."""
-    default_origins = [
-        "http://localhost:5173",  # Vite dev server
-        "http://127.0.0.1:5173",
-        "http://localhost:17493",
-        "http://127.0.0.1:17493",
-        "tauri://localhost",  # Tauri webview (macOS)
-        "https://tauri.localhost",  # Tauri webview (Windows/Linux)
-        "http://tauri.localhost",  # Tauri webview (Windows, some builds)
-    ]
-    env_origins = os.environ.get("HEYMYNAH_CORS_ORIGINS", "")
-    all_origins = default_origins + [o.strip() for o in env_origins.split(",") if o.strip()]
-
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=all_origins,
+        allow_origins=get_cors_origins(),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

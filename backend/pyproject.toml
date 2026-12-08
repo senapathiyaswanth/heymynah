@@ -102,6 +102,7 @@ docstring-code-format = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = ["slow: long-running tests (builds, model downloads)"]
 
 # ---------------------------------------------------------------------------
 # coverage (pytest --cov=backend)

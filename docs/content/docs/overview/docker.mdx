@@ -51,6 +51,7 @@ services:
       - huggingface-cache:/home/heymynah/.cache/huggingface
     environment:
       - LOG_LEVEL=info
+      - HEYMYNAH_ALLOW_NO_TOKEN=1   # port published on 127.0.0.1 only (Docker Engine 28+)
     deploy:
       resources:
         limits:
@@ -58,17 +59,23 @@ services:
           memory: 8G
 ```
 
+<Callout type="info">
+  Publishing on `127.0.0.1` keeps other machines out only with Docker Engine 28.0.0 or newer; older versions could, in some network setups, let other devices on the same local network reach a port published on localhost. On older Docker, set an access token instead of `HEYMYNAH_ALLOW_NO_TOKEN=1`.
+</Callout>
+
 ### Exposing to Your Network
 
-By default the container only listens on `127.0.0.1`. To allow other machines on your network to connect, change the port binding:
+By default the port is published on `127.0.0.1` only. To allow other machines on your network to connect, publish it on all interfaces **and** set an access token (remove `HEYMYNAH_ALLOW_NO_TOKEN`):
 
 ```yaml
 ports:
   - "0.0.0.0:17493:17493"
+environment:
+  - HEYMYNAH_ACCESS_TOKEN=a-long-random-string
 ```
 
 <Callout type="warn">
-  The API has no built-in authentication. Only expose to trusted networks, or put a reverse proxy with auth in front of it.
+  The engine refuses to start on the network without an access token. Every request must then carry it (`Authorization: Bearer …`). Put a TLS reverse proxy in front of an engine reachable from the internet, and remember that voices and audio are stored on the machine that runs the engine.
 </Callout>
 
 ### Environment Variables
@@ -143,7 +150,7 @@ services:
 
 ### CPU Only
 
-The default configuration runs on CPU. This works fine but generation will be slower. LuxTTS is the fastest engine on CPU (150x realtime).
+The default configuration runs on CPU. This works fine but generation will be slower. Small models such as Kokoro and LuxTTS are the lightest choices on CPU.
 
 ## Security
 
@@ -225,7 +232,11 @@ ports:
 Each GitHub release publishes a prebuilt CPU image to the GitHub Container Registry, so you don't have to build locally:
 
 ```bash
-docker run -p 17493:17493 ghcr.io/senapathiyaswanth/heymynah:latest
+# This computer only:
+docker run -p 127.0.0.1:17493:17493 -e HEYMYNAH_ALLOW_NO_TOKEN=1 ghcr.io/senapathiyaswanth/heymynah:latest
+
+# Reachable from other devices (token required):
+docker run -p 17493:17493 -e HEYMYNAH_ACCESS_TOKEN="$(openssl rand -hex 32)" ghcr.io/senapathiyaswanth/heymynah:latest
 ```
 
 Use `:latest` for the newest release or a version tag such as `:v1.0.0` to pin one. The image is ~3-4 GB (Python + PyTorch + TTS packages), which is normal for ML containers. Until the first release is published there is nothing to pull yet — build from source with `docker compose up` in the meantime.

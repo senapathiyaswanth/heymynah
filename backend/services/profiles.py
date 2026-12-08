@@ -25,7 +25,7 @@ from ..models import (
     VoiceProfileResponse,
 )
 from ..utils.audio import save_audio, validate_and_load_reference_audio
-from ..utils.cache import _get_cache_dir, clear_profile_cache
+from ..utils.cache import _get_cache_dir, clear_profile_cache, combined_prompt_sources, forget_voice_prompts
 from ..utils.images import process_avatar, validate_image
 from . import history
 
@@ -67,6 +67,7 @@ def _profile_to_response(
         design_prompt=getattr(profile, "design_prompt", None),
         default_engine=getattr(profile, "default_engine", None),
         personality=getattr(profile, "personality", None),
+        clone_consent_at=getattr(profile, "clone_consent_at", None),
         generation_count=generation_count,
         sample_count=sample_count,
         created_at=profile.created_at,
@@ -202,6 +203,12 @@ async def create_profile(
     if validation_error:
         raise ValueError(validation_error)
 
+    if voice_type == "cloned" and not data.clone_consent:
+        raise ValueError(
+            "Cloning needs consent: confirm you have permission from the person whose voice this is "
+            "(send clone_consent: true)."
+        )
+
     db_profile = DBVoiceProfile(
         id=str(uuid.uuid4()),
         name=data.name,
@@ -213,6 +220,7 @@ async def create_profile(
         design_prompt=data.design_prompt,
         default_engine=default_engine,
         personality=data.personality,
+        clone_consent_at=datetime.now(UTC) if voice_type == "cloned" else None,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
@@ -279,6 +287,7 @@ async def add_profile_sample(
 
     # Invalidate combined audio cache for this profile
     # Since a new sample was added, any cached combined audio is now stale
+    forget_voice_prompts(combined_prompt_sources(profile_id, []))
     clear_profile_cache(profile_id)
 
     return ProfileSampleResponse.model_validate(db_sample)
@@ -443,6 +452,21 @@ async def update_profile(
     return _profile_to_response(profile)
 
 
+def _forget_profile_voice_prompts(profile_id: str, db: Session) -> int:
+    """Delete every cached voice prompt derived from this profile's samples."""
+    samples = db.query(DBProfileSample).filter_by(profile_id=profile_id).all()
+    pairs = []
+    for sample in samples:
+        path = config.resolve_storage_path(sample.audio_path)
+        if path is not None and path.exists():
+            pairs.append((str(path), sample.reference_text))
+    pairs.extend(combined_prompt_sources(profile_id, [s.reference_text for s in samples]))
+    deleted = forget_voice_prompts(pairs)
+    if deleted:
+        logger.info("Deleted %d cached voice prompts for profile %s", deleted, profile_id)
+    return deleted
+
+
 async def delete_profile(
     profile_id: str,
     db: Session,
@@ -467,6 +491,10 @@ async def delete_profile(
     deleted_generations = await history.delete_generations_by_profile(profile_id, db, commit=False)
     if deleted_generations:
         logger.info("Deleted %d generations belonging to profile %s", deleted_generations, profile_id)
+
+    # Delete the cached voice fingerprints while the sample audio still exists:
+    # their cache keys are computed from the audio bytes.
+    _forget_profile_voice_prompts(profile_id, db)
 
     db.query(DBProfileSample).filter_by(profile_id=profile_id).delete()
     db.query(DBProfileChannelMapping).filter_by(profile_id=profile_id).delete()
@@ -513,6 +541,9 @@ async def delete_profile_sample(
     # Store profile_id before deleting
     profile_id = sample.profile_id
 
+    # Every cached fingerprint that used this sample (alone or combined) goes too.
+    _forget_profile_voice_prompts(profile_id, db)
+
     audio_path = config.resolve_storage_path(sample.audio_path)
     if audio_path is not None and audio_path.exists():
         audio_path.unlink()
@@ -549,6 +580,9 @@ async def update_profile_sample(
 
     # Store profile_id before updating
     profile_id = sample.profile_id
+
+    # The old fingerprints were keyed on the old text; delete them before it changes.
+    _forget_profile_voice_prompts(profile_id, db)
 
     sample.reference_text = reference_text
     db.commit()
@@ -663,6 +697,9 @@ async def create_voice_prompt_for_profile(
     combined_path = cache_dir / f"combined_{profile_id}_{combination_hash}.wav"
 
     save_audio(combined_audio, str(combined_path), 24000)
+    # Keep the text with the audio so the cached voice prompt can be found (and
+    # deleted) later; its cache key depends on both.
+    combined_path.with_suffix(".txt").write_text(combined_text, encoding="utf-8")
 
     voice_prompt, _ = await tts_model.create_voice_prompt(
         str(combined_path),

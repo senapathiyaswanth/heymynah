@@ -6,16 +6,47 @@ All notable changes to HeyMynah are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The engine refuses to start on a network address without an access token, and without a
+  token it accepts connections only from this computer (`HEYMYNAH_ALLOW_NO_TOKEN=1` for Docker
+  Compose, which publishes on 127.0.0.1 only).
+- Desktop *Allow network access* creates a random access token automatically and never opens the
+  engine without one (previously it listened on the network with no token).
+- Host check against DNS rebinding, and an Origin check that rejects state-changing requests
+  from other websites; a `*` in `HEYMYNAH_CORS_ORIGINS` is ignored.
+- `?token=` is accepted only for GET/HEAD, is removed from the request log, and a malformed
+  token gives 401 instead of 500.
+- Rate limiting is keyed on the client IP address, not a header the client chooses.
+- Cloning a voice (create or import) requires confirming permission on the server; the time is
+  recorded (`clone_consent_at`) and exported. Deleting a voice also deletes its cached voice
+  fingerprints.
+- MCP `audio_path`: audio files only, inside HeyMynah's data folder or `HEYMYNAH_MCP_AUDIO_DIRS`,
+  with one generic error.
+- Moving the model cache works only from this computer, only to local folders, and never deletes
+  existing folders.
+- Upload limits are checked while reading; history import gained the archive-size check.
+- The custom LLM endpoint no longer follows redirects to other servers; cloud login sends a
+  generic device label instead of the computer's name; Hugging Face hub telemetry is off.
+- `--no-docs` also hides `/openapi.json`.
+- Automatic desktop update checks run only in builds marked as signed (`VITE_UPDATER_ENABLED=true`);
+  other builds never contact GitHub for updates and say so in Settings → General.
+- Not yet verified: the Docker setup was not tested end to end for this release (unit and
+  startup tests only). Localhost port isolation relies on Docker Engine 28.0.0 or newer.
+- Desktop: Content-Security-Policy, no global Tauri object, no shell execute/spawn permission,
+  file writes only to files picked in a save dialog, links only http(s)/mailto, folders opened
+  only if they are existing local directories, debug commands only in development builds.
+
 ### Added
 
 - `bun run dev:all` starts the engine and the web app together, linked, with one
   command (and one Ctrl+C stops both).
 - Three themes — Evergreen, Rose Quartz and Sandstone (18 total).
-- Commercial build switch (`HEYMYNAH_COMMERCIAL=1`) that hides the engines whose
-  licenses forbid commercial use (OmniVoice, HumeAI TADA) from the model list,
-  the API and the backend, so a paid product never offers or loads them.
+- Commercial build switch (`HEYMYNAH_COMMERCIAL=1`) that hides OmniVoice (non-commercial
+  weights) and, as a conservative default, HumeAI TADA (Llama 3.2 Community License, which
+  adds conditions) from the model list, the API and the backend.
 - Opt-in hardening for an exposed engine: `HEYMYNAH_RATE_LIMIT=<N>` caps requests
-  per minute per client (HTTP 429), and `HEYMYNAH_ACCESS_LOG=1` records every
+  per minute per client IP address (HTTP 429), and `HEYMYNAH_ACCESS_LOG=1` records every
   request. Both are off by default.
 - Docker image published to the GitHub Container Registry on each release, and a
   `DEPLOYMENT.md` covering the local, web (Vercel) and cloud (Docker) run modes.
@@ -32,11 +63,10 @@ All notable changes to HeyMynah are documented here. The format follows
 - Ctrl/Cmd+Enter sends text from the composer.
 - Every notification is translated; all nine languages now cover every string.
 - Automated checks on every pull request: Biome, TypeScript, Vitest (102 tests),
-  Ruff, pytest (469 tests), rustfmt, clippy and `cargo test`, plus the web and
+  Ruff, pytest (501 tests), rustfmt, clippy and `cargo test`, plus the web and
   docs builds.
-- Code of Conduct, issue and pull request templates, CODEOWNERS, Dependabot and
-  `.editorconfig`.
-- The docs site's API reference covers all 101 engine endpoints (it had 17), grouped
+- Code of Conduct, issue and pull request templates, CODEOWNERS and `.editorconfig`.
+- The docs site's API reference covers all 101 engine API paths (125 operations; it had 17), grouped
   into 16 documented areas that also organise `/docs`; a test keeps every new route
   in a group.
 

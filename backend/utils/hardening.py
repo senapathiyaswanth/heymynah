@@ -7,8 +7,8 @@ default local engine (the common case) is completely unaffected.
 - ``HEYMYNAH_RATE_LIMIT=<N>``      reject more than N requests/minute per client
                                  (a leaked access token can't be hammered).
 
-A "client" is the ``X-HeyMynah-Client-Id`` header when present, otherwise the
-peer IP address.
+A "client" is the peer IP address. The ``X-HeyMynah-Client-Id`` header is chosen by the
+caller, so it is never used as the rate-limit key (changing it would reset the budget).
 """
 
 import json
@@ -40,10 +40,6 @@ def rate_limit_per_minute() -> int:
 
 
 def _client_key(scope) -> str:
-    headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
-    client_id = headers.get("x-heymynah-client-id")
-    if client_id and client_id.strip():
-        return f"cid:{client_id.strip()[:64]}"
     client = scope.get("client")
     return f"ip:{client[0]}" if client else "ip:unknown"
 

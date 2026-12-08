@@ -31,7 +31,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter};
 
-use crate::{ensure_dictate_window, SERVER_PORT};
+use crate::{engine_token, ensure_dictate_window, SERVER_PORT};
 
 const INITIAL_BACKOFF: Duration = Duration::from_millis(500);
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
@@ -95,11 +95,11 @@ async fn stream_once(
     url: &str,
     app: &AppHandle,
 ) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
-    let mut resp = client
-        .get(url)
-        .header("Accept", "text/event-stream")
-        .send()
-        .await?;
+    let mut request = client.get(url).header("Accept", "text/event-stream");
+    if let Some(token) = engine_token() {
+        request = request.header("X-HeyMynah-Token", token);
+    }
+    let mut resp = request.send().await?;
     if !resp.status().is_success() {
         return Err(format!("speak_monitor: backend returned {}", resp.status()).into());
     }

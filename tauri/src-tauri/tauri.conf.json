@@ -36,7 +36,7 @@
   "app": {
     "macOSPrivateApi": true,
     "security": {
-      "csp": null,
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https: asset: http://asset.localhost; media-src 'self' data: blob: http: https:; connect-src 'self' ipc: http://ipc.localhost http: https: ws: wss:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'",
       "capabilities": ["default"]
     },
     "windows": [
@@ -53,11 +53,11 @@
         "titleBarStyle": "Overlay"
       }
     ],
-    "withGlobalTauri": true
+    "withGlobalTauri": false
   },
   "plugins": {
     "shell": {
-      "open": ".*"
+      "open": "^(https?://|mailto:)"
     },
     "updater": {
       "pubkey": "REPLACE_WITH_YOUR_UPDATER_PUBLIC_KEY",

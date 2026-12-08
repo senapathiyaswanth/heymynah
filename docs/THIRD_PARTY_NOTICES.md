@@ -51,6 +51,6 @@ each model is used, and each keeps its own license. Check it before using genera
 | LuxTTS | Apache-2.0 | |
 | Chatterbox, Chatterbox Turbo (Resemble AI) | MIT | |
 | Kokoro 82M | Apache-2.0 | |
-| Whisper (OpenAI) | Apache-2.0 / MIT | |
+| Whisper (OpenAI) | Apache-2.0 (the `openai/whisper-*` weights HeyMynah downloads) | The original Whisper source code is MIT; HeyMynah does not use it |
 | HumeAI TADA 1B / 3B | Llama 3.2 Community License | Built with Llama. Use is subject to Meta's Acceptable Use Policy. |
 | OmniVoice | Non-commercial | Weights may not be used commercially. |

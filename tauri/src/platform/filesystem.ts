@@ -25,8 +25,10 @@ export const tauriFilesystem: PlatformFilesystem = {
   },
 
   async openPath(path: string) {
-    const { open } = await import('@tauri-apps/plugin-shell');
-    await open(path);
+    // Folders open through a Rust command that only accepts existing local
+    // directories, so an engine-supplied path can never launch a program.
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke('open_folder', { path });
   },
 
   async pickDirectory(title: string) {

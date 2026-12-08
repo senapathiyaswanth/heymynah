@@ -12,7 +12,7 @@ Every route is mounted but answers 404 unless HEYMYNAH_CLOUD_ENABLED is set
 to heymynah.app.
 """
 
-import socket
+import platform
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -41,7 +41,9 @@ def _callback_url(request: Request) -> str:
 
 @router.post("/login/start", response_model=models.CloudLoginStartResponse)
 async def start_cloud_login(request: Request):
-    device_name = socket.gethostname() or "Desktop"
+    # A generic label, not the computer's real name (which often contains a person's or
+    # company's name). The account page shows this label for the connected device.
+    device_name = f"HeyMynah on {platform.system() or 'desktop'}"
     authorize_url = cloud_service.start_login(_callback_url(request), device_name)
     return models.CloudLoginStartResponse(authorize_url=authorize_url)
 

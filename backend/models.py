@@ -5,7 +5,7 @@ Pydantic models for request/response validation.
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .utils.capture_chords import (
     default_push_to_talk_chord,
@@ -27,6 +27,10 @@ class VoiceProfileCreate(BaseModel):
     design_prompt: str | None = Field(None, max_length=2000)
     default_engine: str | None = Field(None, max_length=50)
     personality: str | None = Field(None, max_length=2000)
+    clone_consent: bool = Field(
+        default=False,
+        description="Required for cloned voices: the user confirms they have permission to clone this voice.",
+    )
 
 
 class VoiceProfileResponse(BaseModel):
@@ -44,13 +48,13 @@ class VoiceProfileResponse(BaseModel):
     design_prompt: str | None = None
     default_engine: str | None = None
     personality: str | None = None
+    clone_consent_at: datetime | None = None
     generation_count: int = 0
     sample_count: int = 0
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ProfileSampleCreate(BaseModel):
@@ -73,8 +77,7 @@ class ProfileSampleResponse(BaseModel):
     audio_path: str
     reference_text: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GenerationRequest(BaseModel):
@@ -130,8 +133,7 @@ class GenerationResponse(BaseModel):
     versions: list["GenerationVersionResponse"] | None = None
     active_version_id: str | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class HistoryQuery(BaseModel):
@@ -164,8 +166,7 @@ class HistoryResponse(BaseModel):
     versions: list["GenerationVersionResponse"] | None = None
     active_version_id: str | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class HistoryListResponse(BaseModel):
@@ -212,8 +213,7 @@ class CaptureResponse(BaseModel):
     refinement_flags: RefinementFlagsModel | None = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CaptureListResponse(BaseModel):
@@ -300,8 +300,7 @@ class CaptureSettingsResponse(BaseModel):
         snapshot["custom_llm_api_key_configured"] = bool(raw_key)
         return snapshot
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CaptureSettingsUpdate(BaseModel):
@@ -332,8 +331,7 @@ class GenerationSettingsResponse(BaseModel):
     normalize_audio: bool = True
     autoplay_on_generate: bool = True
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GenerationSettingsUpdate(BaseModel):
@@ -362,8 +360,7 @@ class MCPClientBindingResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MCPClientBindingUpsert(BaseModel):
@@ -601,8 +598,7 @@ class AudioChannelResponse(BaseModel):
     device_ids: list[str]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ChannelVoiceAssignment(BaseModel):
@@ -634,8 +630,7 @@ class StoryResponse(BaseModel):
     updated_at: datetime
     item_count: int = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StoryItemDetail(BaseModel):
@@ -666,8 +661,7 @@ class StoryItemDetail(BaseModel):
     versions: list["GenerationVersionResponse"] | None = None
     active_version_id: str | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StoryDetailResponse(BaseModel):
@@ -680,8 +674,7 @@ class StoryDetailResponse(BaseModel):
     updated_at: datetime
     items: list[StoryItemDetail] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StoryItemCreate(BaseModel):
@@ -788,8 +781,7 @@ class EffectPresetResponse(BaseModel):
     is_builtin: bool = False
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GenerationVersionResponse(BaseModel):
@@ -804,8 +796,7 @@ class GenerationVersionResponse(BaseModel):
     is_default: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ApplyEffectsRequest(BaseModel):

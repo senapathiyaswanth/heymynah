@@ -10,6 +10,7 @@ import uvicorn
 
 from . import config, database
 from .app import app  # noqa: F401 -- re-export for uvicorn "backend.main:app"
+from .utils.access import require_token_for_network
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="HeyMynah backend server")
@@ -37,6 +38,7 @@ if __name__ == "__main__":
         config.set_data_dir(args.data_dir)
 
     database.init_db()
+    require_token_for_network(args.host)
 
     uvicorn.run(
         "backend.main:app",

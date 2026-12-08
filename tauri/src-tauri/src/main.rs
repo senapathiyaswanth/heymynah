@@ -23,6 +23,23 @@ use tauri::{
 use tauri_plugin_shell::ShellExt;
 use tokio::sync::mpsc;
 
+/// Access token of the engine this app started (set only in network-access mode).
+/// The shell's own requests to the engine (health, shutdown, events) carry it.
+static ENGINE_TOKEN: Mutex<Option<String>> = Mutex::new(None);
+
+pub(crate) fn engine_token() -> Option<String> {
+    ENGINE_TOKEN.lock().ok().and_then(|token| token.clone())
+}
+
+fn with_engine_token(
+    request: reqwest::blocking::RequestBuilder,
+) -> reqwest::blocking::RequestBuilder {
+    match engine_token() {
+        Some(token) => request.header("X-HeyMynah-Token", token),
+        None => request,
+    }
+}
+
 pub const DICTATE_WINDOW_LABEL: &str = "dictate";
 const DICTATE_WINDOW_WIDTH: f64 = 420.0;
 const DICTATE_WINDOW_HEIGHT: f64 = 64.0;
@@ -180,7 +197,7 @@ fn check_health(port: u16) -> bool {
         .timeout(std::time::Duration::from_secs(3))
         .build()
     {
-        Ok(client) => match client.get(&url).send() {
+        Ok(client) => match with_engine_token(client.get(&url)).send() {
             Ok(resp) => {
                 if !resp.status().is_success() {
                     return false;
@@ -219,6 +236,10 @@ struct ServerState {
     /// default (ROCm preferred, then CUDA). Persisted to disk so the choice
     /// survives an app restart.
     backend_override: Mutex<Option<String>>,
+    /// "Allow network access" as last requested by the UI (kept for restarts).
+    remote: Mutex<bool>,
+    /// Access token the engine requires when it listens on the network.
+    access_token: Mutex<Option<String>>,
 }
 
 fn backend_override_file(data_dir: &std::path::Path) -> std::path::PathBuf {
@@ -275,7 +296,19 @@ async fn start_server(
     state: State<'_, ServerState>,
     remote: Option<bool>,
     models_dir: Option<String>,
+    access_token: Option<String>,
 ) -> Result<String, String> {
+    if let Some(r) = remote {
+        *state.remote.lock().unwrap() = r;
+    }
+    if let Some(ref token) = access_token {
+        let token = token.trim();
+        *state.access_token.lock().unwrap() = if token.is_empty() {
+            None
+        } else {
+            Some(token.to_string())
+        };
+    }
     // Store models_dir for use on restart (empty string means reset to default)
     if let Some(ref dir) = models_dir {
         if dir.is_empty() {
@@ -581,7 +614,18 @@ async fn start_server(
         .to_string();
     let port_str = SERVER_PORT.to_string();
     let parent_pid_str = std::process::id().to_string();
-    let is_remote = remote.unwrap_or(false);
+    let remote_token: Option<String> = state.access_token.lock().unwrap().clone();
+    let mut is_remote = *state.remote.lock().unwrap();
+    if is_remote && remote_token.is_none() {
+        // Never open the engine to the network without a token.
+        eprintln!("Network access requested without an access token; staying on 127.0.0.1");
+        is_remote = false;
+    }
+    *ENGINE_TOKEN.lock().unwrap() = if is_remote {
+        remote_token.clone()
+    } else {
+        None
+    };
 
     // Resolve the custom models directory from the parameter or stored state
     let effective_models_dir = models_dir.or_else(|| state.models_dir.lock().unwrap().clone());
@@ -632,6 +676,9 @@ async fn start_server(
             ]);
             if is_remote {
                 cmd = cmd.args(["--host", "0.0.0.0"]);
+                if let Some(ref token) = remote_token {
+                    cmd = cmd.env("HEYMYNAH_ACCESS_TOKEN", token);
+                }
             }
             if let Some(ref dir) = effective_models_dir {
                 cmd = cmd.env("HEYMYNAH_MODELS_DIR", dir);
@@ -665,6 +712,9 @@ async fn start_server(
                 ]);
                 if is_remote {
                     cmd = cmd.args(["--host", "0.0.0.0"]);
+                    if let Some(ref token) = remote_token {
+                        cmd = cmd.env("HEYMYNAH_ACCESS_TOKEN", token);
+                    }
                 }
                 if let Some(ref dir) = effective_models_dir {
                     cmd = cmd.env("HEYMYNAH_MODELS_DIR", dir);
@@ -694,6 +744,9 @@ async fn start_server(
             ]);
             if is_remote {
                 sidecar = sidecar.args(["--host", "0.0.0.0"]);
+                if let Some(ref token) = remote_token {
+                    sidecar = sidecar.env("HEYMYNAH_ACCESS_TOKEN", token);
+                }
             }
             if let Some(ref dir) = effective_models_dir {
                 sidecar = sidecar.env("HEYMYNAH_MODELS_DIR", dir);
@@ -714,6 +767,9 @@ async fn start_server(
         ]);
         if is_remote {
             sidecar = sidecar.args(["--host", "0.0.0.0"]);
+            if let Some(ref token) = remote_token {
+                sidecar = sidecar.env("HEYMYNAH_ACCESS_TOKEN", token);
+            }
         }
         if let Some(ref dir) = effective_models_dir {
             sidecar = sidecar.env("HEYMYNAH_MODELS_DIR", dir);
@@ -979,9 +1035,10 @@ async fn stop_server(state: State<'_, ServerState>) -> Result<(), String> {
                 .build()
                 .unwrap();
 
-            let _ = client
-                .post(format!("http://127.0.0.1:{}/shutdown", SERVER_PORT))
-                .send();
+            let _ = with_engine_token(
+                client.post(format!("http://127.0.0.1:{}/shutdown", SERVER_PORT)),
+            )
+            .send();
 
             println!("Shutdown request sent (server watchdog will handle cleanup)");
         }
@@ -1016,7 +1073,7 @@ async fn restart_server(
 
     // Start server again (will auto-detect GPU binary and use stored models_dir)
     println!("restart_server: starting server...");
-    start_server(app, state.clone(), None, None).await
+    start_server(app, state.clone(), None, None, None).await
 }
 
 #[command]
@@ -1377,12 +1434,40 @@ fn debug_capture_focus() -> Result<focus_capture::FocusSnapshot, String> {
 /// (proving we don't paste into whichever window is frontmost when the
 /// transcribe finishes), then activate the captured PID, stage `text`,
 /// fire ⌘V, and restore the clipboard.
+/// Open a local folder in the system file manager. Only existing local
+/// directories are accepted: never files (which could be programs), never
+/// network paths.
+#[command]
+fn open_folder(path: String) -> Result<(), String> {
+    let folder = std::path::Path::new(&path);
+    if !folder.is_absolute() || path.starts_with("\\\\") || path.starts_with("//") {
+        return Err("Only local folders can be opened".to_string());
+    }
+    if !folder.is_dir() {
+        return Err("Folder not found".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    let program = "explorer";
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let program = "xdg-open";
+    std::process::Command::new(program)
+        .arg(folder)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Could not open folder: {}", e))
+}
+
 #[command]
 async fn debug_focus_roundtrip(
     text: String,
     drift_ms: u64,
     post_paste_delay_ms: u64,
 ) -> Result<serde_json::Value, String> {
+    if !cfg!(debug_assertions) {
+        return Err("Debug commands are only available in development builds".to_string());
+    }
     if !accessibility::is_trusted() {
         return Err(
             "Accessibility permission not granted. Open System Settings → Privacy & Security → Accessibility and enable HeyMynah."
@@ -1430,6 +1515,9 @@ async fn debug_paste_text(
     pre_paste_delay_ms: u64,
     post_paste_delay_ms: u64,
 ) -> Result<serde_json::Value, String> {
+    if !cfg!(debug_assertions) {
+        return Err("Debug commands are only available in development builds".to_string());
+    }
     if !accessibility::is_trusted() {
         return Err(
             "Accessibility permission not granted. Open System Settings → Privacy & Security → Accessibility and enable HeyMynah, then try again."
@@ -1520,6 +1608,8 @@ pub fn run() {
             keep_running_on_close: Mutex::new(false),
             models_dir: Mutex::new(None),
             backend_override: Mutex::new(None),
+            remote: Mutex::new(false),
+            access_token: Mutex::new(None),
         })
         .manage(audio_capture::AudioCaptureState::new())
         .manage(audio_output::AudioOutputState::new())
@@ -1642,6 +1732,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_folder,
             start_server,
             stop_server,
             restart_server,
@@ -1749,9 +1840,11 @@ pub fn run() {
                             .timeout(std::time::Duration::from_secs(2))
                             .build()
                             .unwrap();
-                        match client
-                            .post(format!("http://127.0.0.1:{}/watchdog/disable", SERVER_PORT))
-                            .send()
+                        match with_engine_token(
+                            client
+                                .post(format!("http://127.0.0.1:{}/watchdog/disable", SERVER_PORT)),
+                        )
+                        .send()
                         {
                             Ok(resp) => println!("Watchdog disable response: {}", resp.status()),
                             Err(e) => eprintln!("Failed to disable watchdog: {}", e),

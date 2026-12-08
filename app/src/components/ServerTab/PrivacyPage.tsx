@@ -18,7 +18,15 @@ const MODEL_LICENSES: Array<{ models: string; license: string; noteKey?: string 
 
 export function PrivacyPage() {
   const { t } = useTranslation();
-  const points = ['local', 'webApp', 'storage', 'downloads', 'consent'] as const;
+  const points = [
+    'local',
+    'webApp',
+    'storage',
+    'downloads',
+    'customLlm',
+    'updates',
+    'consent',
+  ] as const;
 
   return (
     <div className="max-w-2xl space-y-10">

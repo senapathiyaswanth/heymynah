@@ -148,7 +148,8 @@ export function useImportProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (file: File) => apiClient.importProfile(file),
+    mutationFn: ({ file, cloneConsent }: { file: File; cloneConsent: boolean }) =>
+      apiClient.importProfile(file, cloneConsent),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
     },

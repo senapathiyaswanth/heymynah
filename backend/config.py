@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 # symlinked cache can enable Windows Developer Mode:
 # https://learn.microsoft.com/windows/apps/get-started/enable-your-device-for-development
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+# Hugging Face hub usage statistics are on by default in the library; HeyMynah turns them off.
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 # Allow users to override the HuggingFace model download directory.
 # Set HEYMYNAH_MODELS_DIR to an absolute path before starting the server.

@@ -207,10 +207,11 @@ class ApiClient {
     return response.blob();
   }
 
-  async importProfile(file: File): Promise<VoiceProfileResponse> {
+  async importProfile(file: File, cloneConsent = false): Promise<VoiceProfileResponse> {
     const url = `${this.getBaseUrl()}/profiles/import`;
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('clone_consent', cloneConsent ? 'true' : 'false');
 
     const response = await fetch(url, {
       method: 'POST',

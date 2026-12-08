@@ -72,13 +72,16 @@ def test_rate_limit_blocks_above_the_threshold(client, monkeypatch):
     assert int(blocked.headers["retry-after"]) >= 1
 
 
-def test_rate_limit_is_per_client(client, monkeypatch):
+def test_rate_limit_is_per_ip_and_ignores_the_client_id_header(monkeypatch):
     monkeypatch.setenv("HEYMYNAH_RATE_LIMIT", "3")
-    for _ in range(3):
-        assert client.get("/ping", headers={"X-HeyMynah-Client-Id": "a"}).status_code == 200
-    assert client.get("/ping", headers={"X-HeyMynah-Client-Id": "a"}).status_code == 429
-    # A different client has its own budget.
-    assert client.get("/ping", headers={"X-HeyMynah-Client-Id": "b"}).status_code == 200
+    app = _app()
+    with TestClient(app, client=("10.0.0.1", 5000)) as first, TestClient(app, client=("10.0.0.2", 5000)) as second:
+        for i in range(3):
+            assert first.get("/ping", headers={"X-HeyMynah-Client-Id": f"a{i}"}).status_code == 200
+        # A new client id from the same address does not get a fresh budget.
+        assert first.get("/ping", headers={"X-HeyMynah-Client-Id": "fresh"}).status_code == 429
+        # A different address has its own budget.
+        assert second.get("/ping").status_code == 200
 
 
 def test_invalid_rate_limit_value_disables_it(client, monkeypatch):

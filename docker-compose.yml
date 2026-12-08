@@ -27,6 +27,10 @@ services:
 
     environment:
       - LOG_LEVEL=info
+      # The port above is published on 127.0.0.1 only, so no access token is needed
+      # (Docker Engine 28.0.0+ keeps such ports off the local network; on older Docker use a token).
+      # If you publish it on the network, remove this line and set HEYMYNAH_ACCESS_TOKEN.
+      - HEYMYNAH_ALLOW_NO_TOKEN=1
       - NUMBA_CACHE_DIR=/tmp/numba_cache
 
     networks:

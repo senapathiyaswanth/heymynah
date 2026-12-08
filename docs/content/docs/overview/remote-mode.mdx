@@ -45,12 +45,13 @@ In Remote Mode, the HeyMynah desktop app (running on your local machine) communi
 
   <Step title="Start the Server">
     ```bash
-    # Allow external connections
-    uvicorn main:app --host 0.0.0.0 --port 17493
+    # Allow external connections (an access token is required)
+    ./scripts/start-engine.sh --host 0.0.0.0 --access-token "$(openssl rand -hex 32)"
     ```
 
     <Callout type="warn">
-      This exposes the server to your network. Use a firewall or VPN for security.
+      This exposes the engine to your network. Without an access token it refuses to start. Keep
+      the token secret, and use a firewall, VPN or TLS reverse proxy as well.
     </Callout>
   </Step>
 
@@ -95,7 +96,7 @@ In Remote Mode, the HeyMynah desktop app (running on your local machine) communi
 ```bash
 # Launch a GPU instance (e.g., g4dn.xlarge)
 # Install dependencies
-# Start server with --host 0.0.0.0
+# Start the engine with --host 0.0.0.0 and --access-token
 ```
 
 ### Vast.ai
@@ -117,7 +118,9 @@ In Remote Mode, the HeyMynah desktop app (running on your local machine) communi
 ## Security Considerations
 
 <Callout type="warn">
-  The API currently has no authentication. Only use on trusted networks or with a VPN.
+  A remote engine must have an access token: it refuses to start on a network address without one
+  (`--access-token` or `HEYMYNAH_ACCESS_TOKEN`). The token is one shared secret with full access,
+  so also use a VPN or TLS reverse proxy, and only share it with people you trust.
 </Callout>
 
 **Best Practices:**

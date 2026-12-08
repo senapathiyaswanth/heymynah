@@ -58,7 +58,7 @@ def _set_effects(db, profile_id: str, chain) -> None:
 
 def _round_trip(db, profile_id: str):
     archive = export_import.export_profile_to_zip(profile_id, db)
-    return archive, _run(export_import.import_profile_from_zip(archive, db))
+    return archive, _run(export_import.import_profile_from_zip(archive, db, clone_consent=True))
 
 
 def test_preset_voice_round_trips_with_all_settings(db):
@@ -106,7 +106,7 @@ def test_designed_voice_round_trips(db):
 
 
 def test_cloned_voice_round_trips_with_samples(db, tmp_path):
-    me = _run(profiles.create_profile(VoiceProfileCreate(name="Me", language="en"), db))
+    me = _run(profiles.create_profile(VoiceProfileCreate(name="Me", language="en", clone_consent=True), db))
     _run(profiles.add_profile_sample(me.id, str(_wav(tmp_path / "a.wav")), "Hello there.", db))
     _run(profiles.add_profile_sample(me.id, str(_wav(tmp_path / "b.wav")), "Second take.", db))
 
@@ -118,7 +118,7 @@ def test_cloned_voice_round_trips_with_samples(db, tmp_path):
 
 
 def test_cloned_voice_without_samples_cannot_be_exported(db):
-    empty = _run(profiles.create_profile(VoiceProfileCreate(name="Empty"), db))
+    empty = _run(profiles.create_profile(VoiceProfileCreate(name="Empty", clone_consent=True), db))
     with pytest.raises(ValueError, match="no samples"):
         export_import.export_profile_to_zip(empty.id, db)
 
@@ -140,7 +140,7 @@ def test_imports_archives_made_by_1_0(db, tmp_path):
         {"s.wav": "An older export."},
         {"samples/s.wav": wav},
     )
-    imported = _run(export_import.import_profile_from_zip(archive, db))
+    imported = _run(export_import.import_profile_from_zip(archive, db, clone_consent=True))
     assert imported.voice_type == "cloned"
     assert db.query(ProfileSample).filter_by(profile_id=imported.id).count() == 1
 
@@ -160,7 +160,7 @@ def test_an_effects_chain_this_release_cannot_use_is_dropped_not_fatal(db):
         },
         {},
     )
-    imported = _run(export_import.import_profile_from_zip(archive, db))
+    imported = _run(export_import.import_profile_from_zip(archive, db, clone_consent=True))
     assert imported.name == "Future"
     assert imported.effects_chain is None
 
@@ -171,7 +171,7 @@ def test_failed_import_leaves_nothing_behind(db, tmp_path):
         {"missing.wav": "This file is not in the archive."},
     )
     with pytest.raises(ValueError, match="not found in ZIP"):
-        _run(export_import.import_profile_from_zip(archive, db))
+        _run(export_import.import_profile_from_zip(archive, db, clone_consent=True))
     assert db.query(VoiceProfile).filter_by(name="Broken").count() == 0
     assert list(config.get_profiles_dir().iterdir()) == []
 
@@ -188,15 +188,15 @@ def test_failed_import_leaves_nothing_behind(db, tmp_path):
 )
 def test_rejects_malformed_archives(db, manifest, samples, message):
     with pytest.raises(ValueError, match=message):
-        _run(export_import.import_profile_from_zip(_archive(manifest, samples), db))
+        _run(export_import.import_profile_from_zip(_archive(manifest, samples), db, clone_consent=True))
     assert db.query(VoiceProfile).count() == 0
 
 
 def test_rejects_non_zip_and_oversized_archives(db, monkeypatch):
     with pytest.raises(ValueError, match="Invalid ZIP"):
-        _run(export_import.import_profile_from_zip(b"not a zip", db))
+        _run(export_import.import_profile_from_zip(b"not a zip", db, clone_consent=True))
 
     monkeypatch.setattr(export_import, "MAX_ARCHIVE_UNCOMPRESSED_BYTES", 1024)
     big = _archive({"version": "1.1", "profile": {"name": "x"}}, {}, {"padding.bin": b"\0" * 4096})
     with pytest.raises(ValueError, match="expands to"):
-        _run(export_import.import_profile_from_zip(big, db))
+        _run(export_import.import_profile_from_zip(big, db, clone_consent=True))

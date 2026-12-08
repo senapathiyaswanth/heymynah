@@ -20,7 +20,9 @@ import { Toggle } from '@/components/ui/toggle';
 import { useToast } from '@/components/ui/use-toast';
 import { useAutoUpdater } from '@/hooks/useAutoUpdater';
 import { withToken } from '@/lib/api/engineAuth';
+import { UPDATER_ENABLED } from '@/lib/constants/updates';
 import { useEngineState, useServerHealth } from '@/lib/hooks/useServer';
+import { generateAccessToken } from '@/lib/utils/accessToken';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 import { CloudSection } from './CloudSection';
@@ -195,6 +197,10 @@ export function GeneralPage() {
                 id="allowNetworkAccess"
                 checked={mode === 'remote'}
                 onCheckedChange={(checked: boolean) => {
+                  // Other devices must use an access token; create one if there isn't one yet.
+                  if (checked && !useServerStore.getState().accessToken) {
+                    useServerStore.getState().setAccessToken(generateAccessToken());
+                  }
                   setMode(checked ? 'remote' : 'local');
                   toast({
                     title: t('settings.general.networkAccess.updatedTitle'),
@@ -305,6 +311,11 @@ function UpdatesSection() {
         <SettingRow
           title={t('settings.general.updates.devMode.title')}
           description={t('settings.general.updates.devMode.description')}
+        />
+      ) : !UPDATER_ENABLED ? (
+        <SettingRow
+          title={t('settings.general.updates.disabled.title')}
+          description={t('settings.general.updates.disabled.description')}
         />
       ) : (
         <>

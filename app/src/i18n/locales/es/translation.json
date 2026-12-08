@@ -850,6 +850,10 @@
           "title": "Modo de desarrollo",
           "description": "Las actualizaciones automáticas están deshabilitadas en el modo de desarrollo."
         },
+        "disabled": {
+          "title": "Actualizaciones automáticas desactivadas",
+          "description": "Esta versión no tiene actualizaciones firmadas, así que nunca las busca. Descarga las nuevas versiones desde la página de Releases de GitHub."
+        },
         "check": {
           "title": "Buscar actualizaciones",
           "available": "Versión {{version}} disponible",
@@ -1254,10 +1258,12 @@
       "title": "Privacidad",
       "description": "Qué guarda HeyMynah y dónde.",
       "points": {
-        "local": "Tus voces, grabaciones, audio generado y transcripciones los guarda el motor en el ordenador que lo ejecuta. No se envían a nosotros ni a ningún otro servidor.",
+        "local": "Tus voces, grabaciones, audio generado y transcripciones los guarda el motor en el ordenador que lo ejecuta. Nunca se nos envían, y el audio de voz nunca sale de ese ordenador.",
         "webApp": "La app web es un conjunto de archivos estáticos. No tiene cuentas, analíticas, anuncios ni cookies de seguimiento.",
         "storage": "Tus ajustes (tema, idioma, dirección del motor y token de acceso) se guardan en el almacenamiento local de este navegador.",
         "downloads": "La primera vez que usas un modelo, el motor lo descarga de Hugging Face, que ve esa solicitud de descarga.",
+        "customLlm": "Si configuras un endpoint de LLM personalizado (Ajustes → Capturas), las transcripciones y los textos a reescribir se envían a ese servidor. Está desactivado por defecto.",
+        "updates": "Las versiones de escritorio con actualizaciones automáticas firmadas buscan una nueva versión en GitHub al iniciarse (no se envían datos personales). Las demás nunca lo hacen.",
         "consent": "Clona solo voces que tengas permiso para usar y marca el audio sintético como sintético."
       },
       "licensesTitle": "Licencias de los modelos",

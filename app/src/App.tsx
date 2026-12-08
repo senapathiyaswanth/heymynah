@@ -16,7 +16,9 @@ import { useThemeSync } from '@/hooks/useThemeSync';
 import { apiClient } from '@/lib/api/client';
 import type { HealthResponse } from '@/lib/api/types';
 import { TOP_SAFE_AREA_PADDING } from '@/lib/constants/ui';
+import { UPDATER_ENABLED } from '@/lib/constants/updates';
 import { useChordSync } from '@/lib/hooks/useChordSync';
+import { generateAccessToken } from '@/lib/utils/accessToken';
 import { cn } from '@/lib/utils/cn';
 import { usePlatform } from '@/platform/PlatformContext';
 import { router } from '@/router';
@@ -104,7 +106,7 @@ function MainApp() {
   const serverStartingRef = useRef(false);
 
   // Automatically check for app updates on startup and show toast notifications
-  useAutoUpdater({ checkOnMount: true, showToast: true });
+  useAutoUpdater({ checkOnMount: UPDATER_ENABLED, showToast: true });
 
   // Replay the saved chord into the Rust hotkey listener every time
   // capture_settings resolves or the user edits the chord.
@@ -175,10 +177,15 @@ function MainApp() {
     serverStartingRef.current = true;
     const isRemote = useServerStore.getState().mode === 'remote';
     const customModelsDir = useServerStore.getState().customModelsDir;
+    // Network access always needs an access token; create one the first time.
+    if (isRemote && !useServerStore.getState().accessToken) {
+      useServerStore.getState().setAccessToken(generateAccessToken());
+    }
+    const accessToken = isRemote ? useServerStore.getState().accessToken : '';
     console.log(`Production mode: Starting bundled server... (remote: ${isRemote})`);
 
     platform.lifecycle
-      .startServer(isRemote, customModelsDir)
+      .startServer(isRemote, customModelsDir, accessToken)
       .then((serverUrl) => {
         console.log('Server is ready at:', serverUrl);
         // Update the server URL in the store with the dynamically assigned port

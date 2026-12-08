@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FloatingGenerateBox } from '@/components/Generation/FloatingGenerateBox';
 import { HistoryTable } from '@/components/History/HistoryTable';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,7 @@ export function MainEditor() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [importConsent, setImportConsent] = useState(false);
   const { toast } = useToast();
 
   const handleImportClick = () => {
@@ -48,32 +50,36 @@ export function MainEditor() {
         return;
       }
       setSelectedFile(file);
+      setImportConsent(false);
       setImportDialogOpen(true);
     }
   };
 
   const handleImportConfirm = () => {
     if (selectedFile) {
-      importProfile.mutate(selectedFile, {
-        onSuccess: () => {
-          setImportDialogOpen(false);
-          setSelectedFile(null);
-          if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-          }
-          toast({
-            title: t('main.import.successTitle'),
-            description: t('main.import.successDescription'),
-          });
+      importProfile.mutate(
+        { file: selectedFile, cloneConsent: importConsent },
+        {
+          onSuccess: () => {
+            setImportDialogOpen(false);
+            setSelectedFile(null);
+            if (fileInputRef.current) {
+              fileInputRef.current.value = '';
+            }
+            toast({
+              title: t('main.import.successTitle'),
+              description: t('main.import.successDescription'),
+            });
+          },
+          onError: (error) => {
+            toast({
+              title: t('main.import.failedTitle'),
+              description: error.message,
+              variant: 'destructive',
+            });
+          },
         },
-        onError: (error) => {
-          toast({
-            title: t('main.import.failedTitle'),
-            description: error.message,
-            variant: 'destructive',
-          });
-        },
-      });
+      );
     }
   };
 
@@ -146,6 +152,15 @@ export function MainEditor() {
               {t('main.import.dialogDescription', { name: selectedFile?.name })}
             </DialogDescription>
           </DialogHeader>
+          <label htmlFor="import-consent" className="flex cursor-pointer items-start gap-3 text-sm">
+            <Checkbox
+              id="import-consent"
+              checked={importConsent}
+              onCheckedChange={(checked) => setImportConsent(checked === true)}
+              className="mt-0.5"
+            />
+            <span>{t('profileForm.consent.label')}</span>
+          </label>
           <DialogFooter>
             <Button
               variant="outline"
@@ -161,7 +176,7 @@ export function MainEditor() {
             </Button>
             <Button
               onClick={handleImportConfirm}
-              disabled={importProfile.isPending || !selectedFile}
+              disabled={importProfile.isPending || !selectedFile || !importConsent}
             >
               {importProfile.isPending ? t('main.import.importing') : t('main.import.action')}
             </Button>

@@ -22,6 +22,7 @@ from . import DEFAULT_LLM_MAX_TOKENS, DEFAULT_LLM_TEMPERATURE
 logger = logging.getLogger(__name__)
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 120.0
+MAX_SAME_SERVER_REDIRECTS = 5
 
 
 class OpenAICompatLLMBackend:
@@ -116,9 +117,22 @@ class OpenAICompatLLMBackend:
             headers["Authorization"] = f"Bearer {self.api_key}"
 
         url = f"{self.endpoint}/chat/completions"
-        async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
+        # Redirects are followed only within the same server: transcripts must only ever go
+        # to the server the user typed in, never to another host it points at.
+        async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=False) as client:
             try:
                 response = await client.post(url, headers=headers, json=payload)
+                origin = (response.request.url.scheme, response.request.url.host, response.request.url.port)
+                for _ in range(MAX_SAME_SERVER_REDIRECTS):
+                    if not response.is_redirect or response.next_request is None:
+                        break
+                    target = response.next_request.url
+                    if (target.scheme, target.host, target.port) != origin:
+                        raise RuntimeError(
+                            f"Custom LLM endpoint {url} redirected to another server ({target.host}); "
+                            "refusing to send your text there"
+                        )
+                    response = await client.send(response.next_request)
                 response.raise_for_status()
             except httpx.HTTPStatusError as exc:
                 # Truncate the body — some servers echo the whole prompt in

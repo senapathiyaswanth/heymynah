@@ -93,7 +93,7 @@ async def test_designed_profile_rejects_cloning_engine(test_db, mock_profiles_di
 
 @pytest.mark.asyncio
 async def test_cloned_profile_rejects_design_engine(test_db, mock_profiles_dir):
-    profile = await create_profile(VoiceProfileCreate(name="Cloned", language="en"), test_db)
+    profile = await create_profile(VoiceProfileCreate(name="Cloned", language="en", clone_consent=True), test_db)
     assert profile.voice_type == "cloned"
     assert profile.default_engine is None
     with pytest.raises(ValueError, match="does not support cloned"):

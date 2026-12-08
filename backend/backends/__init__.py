@@ -578,8 +578,11 @@ def _get_qwen_llm_configs() -> list[ModelConfig]:
     ]
 
 
-# Engines whose model licenses forbid commercial use. A commercial build
-# (HEYMYNAH_COMMERCIAL=1) drops them everywhere — see config.is_commercial_build.
+# Engines a commercial build (HEYMYNAH_COMMERCIAL=1) drops everywhere — see
+# config.is_commercial_build. OmniVoice's weights are non-commercial (CC-BY-NC).
+# TADA's weights use the Llama 3.2 Community License, which does allow commercial use
+# under conditions (attribution, acceptable-use policy, 700M-MAU clause); it is
+# excluded as a conservative default.
 NON_COMMERCIAL_ENGINES = frozenset({"tada", "omnivoice"})
 
 

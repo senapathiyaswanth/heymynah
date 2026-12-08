@@ -850,6 +850,10 @@
           "title": "Modo de desenvolvimento",
           "description": "As atualizações automáticas estão desativadas no modo de desenvolvimento."
         },
+        "disabled": {
+          "title": "Atualizações automáticas desativadas",
+          "description": "Esta versão não tem atualizações assinadas, então nunca as procura. Baixe as novas versões na página Releases do GitHub."
+        },
         "check": {
           "title": "Verificar atualizações",
           "available": "Versão {{version}} disponível",
@@ -1254,10 +1258,12 @@
       "title": "Privacidade",
       "description": "O que o HeyMynah guarda, e onde.",
       "points": {
-        "local": "Suas vozes, gravações, áudios gerados e transcrições ficam guardados pelo motor no computador que o executa. Não são enviados para nós nem para nenhum outro servidor.",
+        "local": "Suas vozes, gravações, áudios gerados e transcrições ficam guardados pelo motor no computador que o executa. Nunca são enviados para nós, e o áudio de voz nunca sai desse computador.",
         "webApp": "O app web é um conjunto de arquivos estáticos. Não tem contas, análises, anúncios nem cookies de rastreamento.",
         "storage": "Suas configurações (tema, idioma, endereço do motor e token de acesso) ficam salvas no armazenamento local deste navegador.",
         "downloads": "Na primeira vez que você usa um modelo, o motor o baixa do Hugging Face, que vê essa solicitação de download.",
+        "customLlm": "Se você configurar um endpoint de LLM personalizado (Configurações → Capturas), as transcrições e os textos a reescrever são enviados para esse servidor. Fica desativado por padrão.",
+        "updates": "Versões para desktop com atualizações automáticas assinadas verificam no GitHub se há uma nova versão ao iniciar (nenhum dado pessoal é enviado). As demais nunca verificam.",
         "consent": "Clone apenas vozes que você tem permissão para usar e identifique o áudio sintético como sintético."
       },
       "licensesTitle": "Licenças dos modelos",

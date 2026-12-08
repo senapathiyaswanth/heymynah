@@ -15,7 +15,7 @@ from .. import config, models
 from ..database import VoiceProfile as DBVoiceProfile, get_db
 from ..services import channels, export_import, personality, profiles
 from ..services.profiles import _profile_to_response
-from ..utils.http import safe_content_disposition
+from ..utils.http import read_upload_capped, safe_content_disposition
 
 logger = logging.getLogger(__name__)
 
@@ -45,20 +45,14 @@ async def list_profiles(db: Session = Depends(get_db)):
 @router.post("/profiles/import", response_model=models.VoiceProfileResponse)
 async def import_profile(
     file: UploadFile = File(...),
+    clone_consent: bool = Form(False),
     db: Session = Depends(get_db),
 ):
     """Import a voice profile from a ZIP archive."""
-    MAX_FILE_SIZE = 100 * 1024 * 1024
-
-    content = await file.read()
-
-    if len(content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=400, detail=f"File too large. Maximum size is {MAX_FILE_SIZE / (1024 * 1024)}MB"
-        )
+    content = await read_upload_capped(file, 100 * 1024 * 1024)
 
     try:
-        profile = await export_import.import_profile_from_zip(content, db)
+        profile = await export_import.import_profile_from_zip(content, db, clone_consent=clone_consent)
         return profile
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -233,8 +227,8 @@ async def upload_profile_avatar(
     db: Session = Depends(get_db),
 ):
     """Upload or update avatar image for a profile."""
+    content = await read_upload_capped(file, 5 * 1024 * 1024)
     with tempfile.NamedTemporaryFile(delete=False, suffix=Path(file.filename or "").suffix) as tmp:
-        content = await file.read()
         tmp.write(content)
         tmp_path = tmp.name
 

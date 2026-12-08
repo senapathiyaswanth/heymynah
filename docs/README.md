@@ -9,6 +9,7 @@ walkthrough.
 | Document | What it covers |
 | --- | --- |
 | [PROJECT-REPORT.md](PROJECT-REPORT.md) | The complete report: what HeyMynah is, every screen with screenshots, how it works inside, the API, setup, testing, security, licensing and credit |
+| [FINAL-PROJECT-REVIEW.md](FINAL-PROJECT-REVIEW.md) | Release review: feature status, evidence from every check, limitations and the scored assessment |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | The three ways to run it: local, web on Vercel with your own engine, and Docker all-in-one |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to set up a development copy, code style, tests and how to send changes |
 | [SECURITY.md](SECURITY.md) | How the engine is protected and how to report a security problem privately |

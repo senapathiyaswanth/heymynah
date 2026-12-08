@@ -735,6 +735,7 @@ export function ProfileForm() {
           language: data.language,
           default_engine: defaultEngine || undefined,
           personality: data.personality?.trim() ? data.personality.trim() : undefined,
+          clone_consent: cloneConsent,
         });
 
         // Convert non-WAV uploads to WAV so the backend can always use soundfile.

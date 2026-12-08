@@ -850,6 +850,10 @@
           "title": "Development mode",
           "description": "Auto-updates are disabled in development mode."
         },
+        "disabled": {
+          "title": "Automatic updates are off",
+          "description": "This build has no signed updates, so it never checks for them. Download new versions from the GitHub Releases page."
+        },
         "check": {
           "title": "Check for updates",
           "available": "Version {{version}} available",
@@ -1254,10 +1258,12 @@
       "title": "Privacy",
       "description": "What HeyMynah stores, and where.",
       "points": {
-        "local": "Your voices, recordings, generated audio and transcripts are stored by the engine on the computer that runs it. They aren't sent to us or to any other server.",
+        "local": "Your voices, recordings, generated audio and transcripts are stored by the engine on the computer that runs it. They are never sent to us, and voice audio never leaves that computer.",
         "webApp": "The web app is a set of static files. It has no accounts, analytics, ads or tracking cookies.",
         "storage": "Your settings (theme, language, engine address and access token) are saved in this browser's local storage.",
         "downloads": "The first time you use a model, the engine downloads it from Hugging Face, which sees that download request.",
+        "customLlm": "If you set a custom LLM endpoint (Settings → Captures), transcripts and texts to rewrite are sent to that server. It is off by default.",
+        "updates": "Desktop builds with signed automatic updates check GitHub for a new version when they start (no personal data is sent). Other builds never check.",
         "consent": "Only clone voices you have permission to use, and label synthetic audio as synthetic."
       },
       "licensesTitle": "Model licenses",

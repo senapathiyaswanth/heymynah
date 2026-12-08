@@ -134,7 +134,7 @@ Returns:
 ```ts
 heymynah_transcribe({
   audio_base64?: "<base64>",    // exactly one of these two
-  audio_path?: "/absolute/path/to/file.wav",
+  audio_path?: "/absolute/path/to/file.wav", // inside the data folder or HEYMYNAH_MCP_AUDIO_DIRS
   language?: "en",
   model?: "turbo",              // base | small | medium | large | turbo
 })
@@ -273,9 +273,10 @@ so SDK exceptions carry the reason: `voice_not_found`, `voice_required`,
 `422`.
 
 <Callout type="warn">
-  The endpoint shares the rest of the API's trust boundary: no auth,
-  localhost by default. If you expose HeyMynah on a network for a tool like
-  Open WebUI, see [Remote Mode](/overview/remote-mode) and keep it behind a
+  The endpoint shares the rest of the API's trust boundary: localhost by
+  default, and an access token is required before the engine can be reached
+  from a network. If you expose HeyMynah for a tool like Open WebUI, see
+  [Remote Mode](/overview/remote-mode), set a token and keep it behind a
   firewall or VPN.
 </Callout>
 
@@ -301,15 +302,16 @@ generation land in the Captures tab.
 
 ## Security
 
-- **Localhost only.** The server binds to `127.0.0.1`. If you ever point
-  HeyMynah at a non-loopback interface (e.g. remote-mode over a trusted
-  network), add a bearer token — it's on the roadmap but not in 0.5.0.
-- **No auth today.** Any process that can connect to your loopback can
-  call MCP. That's the same trust boundary as the rest of HeyMynah's REST
-  API and is appropriate for a single-user local tool.
-- **`audio_path` reads are unrestricted** against the same trust
-  boundary. If you're scripting against a shared host, prefer
-  `audio_base64` so you don't have to think about path sandboxing.
+- **Localhost only by default.** The engine binds to `127.0.0.1`; without an access
+  token it accepts connections only from this computer and refuses to start on a
+  network address. With a token (`HEYMYNAH_ACCESS_TOKEN`), MCP clients send it as
+  `Authorization: Bearer <token>` in their config's `headers`.
+- **Same trust boundary as the REST API.** Any process on this computer can call MCP
+  when no token is set, which suits a single-user local tool.
+- **`audio_path` is restricted.** It works only for callers on this computer, only for
+  audio files, and only inside HeyMynah's data folder or folders you list in
+  `HEYMYNAH_MCP_AUDIO_DIRS`. An agent can be tricked by text it reads into asking for a
+  private recording, so other folders are refused. Send `audio_base64` for other files.
 - **Voice cloning consent applies.** See [Voice Cloning](/overview/voice-cloning#limitations)
   — an agent being able to call `heymynah_speak` in someone's voice
   doesn't change the ethics of whose voices you clone.

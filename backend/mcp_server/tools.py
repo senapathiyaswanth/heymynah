@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import base64 as b64
 import logging
+import os
 import tempfile
 from pathlib import Path
 from typing import Any, Literal
@@ -29,6 +30,57 @@ logger = logging.getLogger(__name__)
 # Absolute-path transcribes are bounded to keep a bad client from
 # asking us to ingest a 20 GB file.
 MAX_TRANSCRIBE_BYTES = 200 * 1024 * 1024  # 200 MB
+TRANSCRIBE_AUDIO_EXTENSIONS = frozenset({".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".webm", ".opus"})
+
+
+def validate_transcribe_path(audio_path: str) -> Path:
+    """Resolve an ``audio_path`` for ``heymynah_transcribe``.
+
+    Only absolute paths to audio files of at most 200 MB inside an allowed folder (see
+    ``transcribe_allowed_folders``), judged on the real target (symlinks resolved). Every refusal uses the same message, so the tool can't be used
+    to find out which files exist or how big they are.
+    """
+    path = Path(audio_path)
+    if not path.is_absolute():
+        raise ValueError("`audio_path` must be absolute.")
+    unusable = ValueError(
+        "`audio_path` must point to a readable audio file of at most 200 MB in an allowed folder "
+        "(the HeyMynah data folder or HEYMYNAH_MCP_AUDIO_DIRS); otherwise send `audio_base64`."
+    )
+    try:
+        path = path.resolve(strict=True)
+    except (OSError, RuntimeError):
+        raise unusable from None
+    if path.suffix.lower() not in TRANSCRIBE_AUDIO_EXTENSIONS or not path.is_file():
+        raise unusable
+    if not any(path.is_relative_to(folder) for folder in transcribe_allowed_folders()):
+        raise unusable
+    if path.stat().st_size > MAX_TRANSCRIBE_BYTES:
+        raise unusable
+    return path
+
+
+def transcribe_allowed_folders() -> list[Path]:
+    """Folders ``audio_path`` may read from: HeyMynah's data folder, plus any listed in
+    ``HEYMYNAH_MCP_AUDIO_DIRS`` (separated by the OS path separator or commas).
+
+    An AI agent can be tricked by text it reads into asking for a private recording, so
+    agents may not read audio from arbitrary places unless the user opted a folder in.
+    """
+    from .. import config
+
+    folders = [config.get_data_dir()]
+    raw = os.environ.get("HEYMYNAH_MCP_AUDIO_DIRS", "")
+    for item in raw.replace(",", os.pathsep).split(os.pathsep):
+        if item.strip():
+            folders.append(Path(item.strip()))
+    resolved = []
+    for folder in folders:
+        try:
+            resolved.append(Path(folder).resolve(strict=True))
+        except (OSError, RuntimeError):
+            continue
+    return resolved
 
 
 def register_tools(mcp: FastMCP) -> None:
@@ -132,14 +184,11 @@ def register_tools(mcp: FastMCP) -> None:
                 raise ValueError(
                     "`audio_path` is only available to loopback callers — remote callers must use `audio_base64`."
                 )
-            path = Path(audio_path)
-            if not path.is_absolute():
-                raise ValueError("`audio_path` must be absolute.")
-            if not path.is_file():
-                raise ValueError(f"File not found: {audio_path}")
-            if path.stat().st_size > MAX_TRANSCRIBE_BYTES:
-                raise ValueError(f"File exceeds {MAX_TRANSCRIBE_BYTES // (1024 * 1024)} MB limit.")
-            return await _transcribe_file(path, language, model)
+            path = validate_transcribe_path(audio_path)
+            try:
+                return await _transcribe_file(path, language, model)
+            except Exception:
+                raise ValueError("Could not decode `audio_path` as audio.") from None
 
         # Base64 mode: decode into a temp file, transcribe, clean up.
         try:

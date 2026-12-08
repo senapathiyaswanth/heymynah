@@ -850,6 +850,10 @@
           "title": "Mode développement",
           "description": "Les mises à jour automatiques sont désactivées en mode développement."
         },
+        "disabled": {
+          "title": "Mises à jour automatiques désactivées",
+          "description": "Cette version n'a pas de mises à jour signées, elle ne les recherche donc jamais. Téléchargez les nouvelles versions depuis la page Releases de GitHub."
+        },
         "check": {
           "title": "Vérifier les mises à jour",
           "available": "Version {{version}} disponible",
@@ -1254,10 +1258,12 @@
       "title": "Confidentialité",
       "description": "Ce que HeyMynah enregistre, et où.",
       "points": {
-        "local": "Vos voix, enregistrements, audios générés et transcriptions sont stockés par le moteur sur l'ordinateur qui l'exécute. Ils ne nous sont pas envoyés, ni à aucun autre serveur.",
+        "local": "Vos voix, enregistrements, audios générés et transcriptions sont stockés par le moteur sur l'ordinateur qui l'exécute. Ils ne nous sont jamais envoyés, et l'audio des voix ne quitte jamais cet ordinateur.",
         "webApp": "L'app web est un ensemble de fichiers statiques. Pas de comptes, d'analytique, de publicité ni de cookies de suivi.",
         "storage": "Vos réglages (thème, langue, adresse du moteur et jeton d'accès) sont enregistrés dans le stockage local de ce navigateur.",
         "downloads": "La première fois que vous utilisez un modèle, le moteur le télécharge depuis Hugging Face, qui voit cette demande.",
+        "customLlm": "Si vous configurez un endpoint LLM personnalisé (Réglages → Captures), les transcriptions et les textes à réécrire sont envoyés à ce serveur. C'est désactivé par défaut.",
+        "updates": "Les versions de bureau avec mises à jour automatiques signées vérifient sur GitHub s'il existe une nouvelle version au démarrage (aucune donnée personnelle n'est envoyée). Les autres ne vérifient jamais.",
         "consent": "Ne clonez que des voix que vous avez le droit d'utiliser, et signalez l'audio synthétique comme tel."
       },
       "licensesTitle": "Licences des modèles",

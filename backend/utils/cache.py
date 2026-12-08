@@ -141,6 +141,58 @@ def clear_voice_prompt_cache() -> int:
     return deleted_count
 
 
+# Prefixes the backends put in front of get_cache_key() (see the create_voice_prompt
+# implementations in backend/backends/): plain for Qwen/MLX, then TADA, LuxTTS, OmniVoice.
+VOICE_PROMPT_KEY_PREFIXES = ("", "tada_", "luxtts_", "omnivoice_")
+
+
+def forget_voice_prompts(audio_text_pairs) -> int:
+    """
+    Delete the cached voice prompts ("voice fingerprints") made from these recordings.
+
+    Each pair is ``(audio_path, reference_text)``, exactly as passed to the backend's
+    ``create_voice_prompt``. Call this *before* the audio files are deleted, because the
+    cache key is computed from the audio bytes.
+
+    Returns:
+        Number of cache files deleted
+    """
+    cache_dir = _get_cache_dir()
+    deleted = 0
+    for audio_path, reference_text in audio_text_pairs:
+        try:
+            key = get_cache_key(str(audio_path), reference_text)
+        except OSError:
+            continue
+        for prefix in VOICE_PROMPT_KEY_PREFIXES:
+            full_key = prefix + key
+            _memory_cache.pop(full_key, None)
+            cache_file = cache_dir / f"{full_key}.prompt"
+            if cache_file.exists():
+                try:
+                    cache_file.unlink()
+                    deleted += 1
+                except Exception as e:
+                    logger.warning("Failed to delete voice prompt cache %s: %s", cache_file, e)
+    return deleted
+
+
+def combined_prompt_sources(profile_id: str, fallback_texts: list[str]) -> list[tuple[str, str]]:
+    """``(combined_audio_path, combined_text)`` for every combined-sample cache file of a profile."""
+    cache_dir = _get_cache_dir()
+    if not cache_dir.exists():
+        return []
+    sources = []
+    for audio_file in cache_dir.glob(f"combined_{profile_id}_*.wav"):
+        text_file = audio_file.with_suffix(".txt")
+        if text_file.exists():
+            text = text_file.read_text(encoding="utf-8")
+        else:
+            text = " ".join(fallback_texts)
+        sources.append((str(audio_file), text))
+    return sources
+
+
 def clear_profile_cache(profile_id: str) -> int:
     """
     Clear cache files for a specific profile.
@@ -155,8 +207,8 @@ def clear_profile_cache(profile_id: str) -> int:
     deleted_count = 0
 
     if cache_dir.exists():
-        # Delete combined audio files for this profile
-        pattern = f"combined_{profile_id}_*.wav"
+        # Delete combined audio files (and their saved texts) for this profile
+        pattern = f"combined_{profile_id}_*"
         for audio_file in cache_dir.glob(pattern):
             try:
                 audio_file.unlink()

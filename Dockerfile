@@ -128,4 +128,7 @@ HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=60s \
 COPY --chmod=755 scripts/rocm-entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "17493"]
+# Inside the container the engine listens on 0.0.0.0, so it refuses to start without
+# HEYMYNAH_ACCESS_TOKEN unless HEYMYNAH_ALLOW_NO_TOKEN=1 says the published port is
+# reachable only from this computer (docker-compose.yml publishes on 127.0.0.1).
+CMD ["python", "-m", "backend.main", "--host", "0.0.0.0", "--port", "17493"]

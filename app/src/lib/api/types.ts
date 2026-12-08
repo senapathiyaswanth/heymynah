@@ -14,6 +14,8 @@ export interface VoiceProfileCreate {
   default_engine?: string;
   /** Free-form character prompt used by compose and the `/generate` personality-rewrite path. */
   personality?: string;
+  /** Required for cloned voices: the user confirmed they may clone this voice. */
+  clone_consent?: boolean;
 }
 
 export interface VoiceProfileResponse {

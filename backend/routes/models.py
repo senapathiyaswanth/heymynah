@@ -1,10 +1,11 @@
 """Model management endpoints."""
 
 import asyncio
+import ipaddress
 import shutil
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from .. import models
@@ -178,13 +179,32 @@ async def get_models_cache_dir():
     return {"path": str(Path(hf_constants.HF_HUB_CACHE))}
 
 
+def _validate_migration_destination(http_request: Request, raw: str) -> Path:
+    """Only this computer may move the model cache, and only to a plain local folder."""
+    client = http_request.client.host if http_request.client else ""
+    try:
+        is_local = ipaddress.ip_address(client).is_loopback
+    except ValueError:
+        is_local = client in ("localhost", "testclient")
+    if not is_local:
+        raise HTTPException(status_code=403, detail="Models can only be moved from this computer")
+    if raw.startswith(("\\\\", "//")):
+        raise HTTPException(status_code=400, detail="Network paths are not allowed; choose a local folder")
+    destination = Path(raw)
+    if not destination.is_absolute():
+        raise HTTPException(status_code=400, detail="Choose an absolute folder path")
+    if destination.exists() and not destination.is_dir():
+        raise HTTPException(status_code=400, detail="Destination is a file, not a folder")
+    return destination
+
+
 @router.post("/models/migrate")
-async def migrate_models(request: models.ModelMigrateRequest):
+async def migrate_models(request: models.ModelMigrateRequest, http_request: Request):
     """Move all downloaded models to a new directory with byte-level progress via SSE."""
     from huggingface_hub import constants as hf_constants
 
     source = Path(hf_constants.HF_HUB_CACHE)
-    destination = Path(request.destination)
+    destination = _validate_migration_destination(http_request, request.destination)
 
     if not source.exists():
         raise HTTPException(status_code=404, detail="Current model cache directory not found")
@@ -197,6 +217,12 @@ async def migrate_models(request: models.ModelMigrateRequest):
 
     progress_manager = get_progress_manager()
     model_dirs = [d for d in source.iterdir() if d.name.startswith("models--") and d.is_dir()]
+    clashes = [d.name for d in model_dirs if (destination / d.name).exists()]
+    if clashes:
+        raise HTTPException(
+            status_code=409,
+            detail=f"The destination already contains {len(clashes)} model folder(s); choose an empty folder",
+        )
     if not model_dirs:
         progress_manager.update_progress("migration", 1, 1, status="complete")
         progress_manager.mark_complete("migration")
@@ -220,7 +246,7 @@ async def migrate_models(request: models.ModelMigrateRequest):
                     dest_item = destination / item.name
                     try:
                         if dest_item.exists():
-                            shutil.rmtree(dest_item)
+                            raise FileExistsError(f"{dest_item} already exists")
                         shutil.move(str(item), str(dest_item))
                         moved += 1
                         progress_manager.update_progress(
@@ -243,7 +269,7 @@ async def migrate_models(request: models.ModelMigrateRequest):
                     dest_item = destination / item.name
                     try:
                         if dest_item.exists():
-                            shutil.rmtree(dest_item)
+                            raise FileExistsError(f"{dest_item} already exists")
                         copied = await asyncio.to_thread(
                             _copy_with_progress, item, dest_item, progress_manager, copied, total_bytes
                         )

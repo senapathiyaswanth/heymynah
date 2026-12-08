@@ -320,7 +320,7 @@ def test_routes_round_trip_through_fake_server(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_generate_follows_redirects():
+async def test_generate_follows_redirects_on_the_same_server():
     def script(path, _headers, _body):
         if path == "/v1/chat/completions":
             return 307, {"location": "/v2/chat/completions"}
@@ -342,3 +342,16 @@ async def test_refinement_and_personality_record_remote_model_label():
         assert (text, size) == ("Refined.", "remote-model")
         result = await personality.rewrite_as_profile("A pirate.", "hello", model_size="0.6B")
         assert result.model_size == "remote-model"
+
+
+@pytest.mark.asyncio
+async def test_generate_refuses_redirects_to_another_server():
+    # Transcripts must never follow a redirect off to a different host.
+    def script(path, _headers, _body):
+        return 307, {"location": "http://other-host.invalid/v1/chat/completions"}
+
+    with FakeOpenAIServer(script) as server:
+        backend = OpenAICompatLLMBackend(endpoint=server.base_url, model="m")
+        with pytest.raises(RuntimeError, match="another server"):
+            await backend.generate(prompt="secret transcript")
+    assert len(server.requests) == 1

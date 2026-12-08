@@ -850,6 +850,10 @@
           "title": "Modalità di sviluppo",
           "description": "Gli aggiornamenti automatici sono disabilitati in modalità di sviluppo."
         },
+        "disabled": {
+          "title": "Aggiornamenti automatici disattivati",
+          "description": "Questa build non ha aggiornamenti firmati, quindi non li cerca mai. Scarica le nuove versioni dalla pagina Releases di GitHub."
+        },
         "check": {
           "title": "Controlla aggiornamenti",
           "available": "Versione {{version}} disponibile",
@@ -1254,10 +1258,12 @@
       "title": "Privacy",
       "description": "Cosa salva HeyMynah e dove.",
       "points": {
-        "local": "Le tue voci, registrazioni, audio generati e trascrizioni sono salvati dal motore sul computer che lo esegue. Non vengono inviati a noi né ad altri server.",
+        "local": "Le tue voci, registrazioni, audio generati e trascrizioni sono salvati dal motore sul computer che lo esegue. Non ci vengono mai inviati e l'audio delle voci non lascia mai quel computer.",
         "webApp": "L'app web è un insieme di file statici. Non ha account, statistiche, pubblicità né cookie di tracciamento.",
         "storage": "Le tue impostazioni (tema, lingua, indirizzo del motore e token di accesso) sono salvate nella memoria locale di questo browser.",
         "downloads": "La prima volta che usi un modello, il motore lo scarica da Hugging Face, che vede quella richiesta.",
+        "customLlm": "Se imposti un endpoint LLM personalizzato (Impostazioni → Acquisizioni), le trascrizioni e i testi da riscrivere vengono inviati a quel server. È disattivato per impostazione predefinita.",
+        "updates": "Le build desktop con aggiornamenti automatici firmati controllano su GitHub se c'è una nuova versione all'avvio (non vengono inviati dati personali). Le altre non controllano mai.",
         "consent": "Clona solo voci che hai il permesso di usare e indica l'audio sintetico come tale."
       },
       "licensesTitle": "Licenze dei modelli",

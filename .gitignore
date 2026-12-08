@@ -78,7 +78,3 @@ htmlcov/
 
 # Launch videos (kept locally, not in git)
 videos/
-
-# Internal notes & local verification reports — keep local, do not ship
-UPDATES-REPORT.md
-AUDIT.md

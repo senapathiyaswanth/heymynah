@@ -45,7 +45,7 @@ if ($AccessToken) {
   $env:HEYMYNAH_ACCESS_TOKEN = $AccessToken
   Write-Host "Access token required on every request." -ForegroundColor Cyan
 } elseif ($ListenHost -ne "127.0.0.1" -and $ListenHost -ne "localhost") {
-  Write-Host "Warning: listening on $ListenHost without -AccessToken. Anyone who can reach this port can use the engine." -ForegroundColor Yellow
+  Write-Host "Note: listening on $ListenHost needs -AccessToken; without one the engine refuses to start." -ForegroundColor Yellow
 }
 if ($NoDocs) { $env:HEYMYNAH_API_DOCS = "0" }
 

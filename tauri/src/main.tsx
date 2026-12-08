@@ -6,8 +6,12 @@ import App from '@/App';
 import { i18nReady } from '@/i18n';
 // Import CSS from app directory using alias so Tailwind can scan the source files
 import '@/index.css';
+import { installEngineAuth } from '@/lib/api/engineAuth';
 import { PlatformProvider } from '@/platform/PlatformContext';
 import { tauriPlatform } from './platform';
+
+// Send the engine access token (network-access mode) on every engine request.
+installEngineAuth();
 
 const queryClient = new QueryClient({
   defaultOptions: {

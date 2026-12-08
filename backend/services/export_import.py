@@ -127,6 +127,7 @@ def export_profile_to_zip(profile_id: str, db: Session) -> bytes:
                 "default_engine": profile.default_engine,
                 "personality": profile.personality,
                 "effects_chain": json.loads(profile.effects_chain) if profile.effects_chain else None,
+                "clone_consent_at": profile.clone_consent_at.isoformat() if profile.clone_consent_at else None,
             },
             "has_avatar": has_avatar,
         }
@@ -158,7 +159,7 @@ def export_profile_to_zip(profile_id: str, db: Session) -> bytes:
     return zip_buffer.read()
 
 
-async def import_profile_from_zip(file_bytes: bytes, db: Session) -> VoiceProfileResponse:
+async def import_profile_from_zip(file_bytes: bytes, db: Session, clone_consent: bool = False) -> VoiceProfileResponse:
     """
     Import a voice profile from a ZIP archive.
 
@@ -211,6 +212,11 @@ async def import_profile_from_zip(file_bytes: bytes, db: Session) -> VoiceProfil
             voice_type = profile_data.get("voice_type") or "cloned"
             if voice_type == "cloned" and not samples_data:
                 raise ValueError("Archive holds a cloned voice but no samples")
+            if voice_type == "cloned" and not clone_consent:
+                raise ValueError(
+                    "This archive holds a cloned voice. Confirm you have permission from the person "
+                    "whose voice this is before importing it."
+                )
 
             # Get unique profile name
             original_name = profile_data.get("name", "Imported Profile")
@@ -227,6 +233,7 @@ async def import_profile_from_zip(file_bytes: bytes, db: Session) -> VoiceProfil
                 design_prompt=profile_data.get("design_prompt"),
                 default_engine=profile_data.get("default_engine"),
                 personality=profile_data.get("personality"),
+                clone_consent=clone_consent,
             )
 
             profile = await create_profile(profile_create, db)
@@ -432,6 +439,7 @@ async def import_generation_from_zip(file_bytes: bytes, db: Session) -> dict:
 
     try:
         with zipfile.ZipFile(zip_buffer, "r") as zip_file:
+            _check_archive_size(zip_file)
             # Validate ZIP structure
             namelist = zip_file.namelist()
 

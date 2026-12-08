@@ -4,42 +4,36 @@ Tests for CORS origin restrictions.
 Validates that the CORS middleware only allows known local origins
 and respects the HEYMYNAH_CORS_ORIGINS environment variable.
 
-Uses a minimal FastAPI app that mirrors the exact CORS configuration
-from backend/main.py, so tests run without heavy ML dependencies.
-
-Usage:
-    pip install httpx pytest fastapi starlette
-    python -m pytest backend/tests/test_cors.py -v
+The allowlist comes from ``backend.utils.access.get_cors_origins`` — the same
+function ``backend/app.py`` uses — so these tests can't drift from the real
+configuration, and they still run without the heavy ML dependencies.
 """
+
+import os
+import sys
+from pathlib import Path
+from unittest import mock
 
 import pytest
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.testclient import TestClient
 
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from backend.utils.access import get_cors_origins
+
 
 def _build_app(env_origins: str = "") -> FastAPI:
-    """
-    Build a minimal FastAPI app with the same CORS logic as backend/main.py.
-
-    This mirrors the exact code in main.py so the test validates the real
-    configuration without needing torch/numpy/transformers installed.
-    """
+    """Build a minimal FastAPI app with the engine's real CORS allowlist."""
     app = FastAPI()
 
-    _default_origins = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:17493",
-        "http://127.0.0.1:17493",
-        "tauri://localhost",
-        "https://tauri.localhost",
-    ]
-    _cors_origins = _default_origins + [o.strip() for o in env_origins.split(",") if o.strip()]
+    with mock.patch.dict(os.environ, {"HEYMYNAH_CORS_ORIGINS": env_origins}):
+        origins = get_cors_origins()
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=_cors_origins,
+        allow_origins=origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
